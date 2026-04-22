@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Multilingual Voice AI Agent</title>
+  <style>
+    body {
+      font-family: Arial;
+      background: #0f172a;
+      color: white;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding-top: 40px;
+    }
+
+    h2 {
+      margin-bottom: 20px;
+    }
+
+    select, button {
+      padding: 10px;
+      margin: 8px;
+      font-size: 14px;
+      border-radius: 8px;
+      border: none;
+    }
+
+    #startBtn {
+      background: #22c55e;
+      color: white;
+      cursor: pointer;
+    }
+
+    #stopBtn {
+      background: #ef4444;
+      color: white;
+      cursor: pointer;
+    }
+
+    #output {
+      margin-top: 20px;
+      width: 60%;
+      background: #1e293b;
+      padding: 15px;
+      border-radius: 10px;
+      min-height: 120px;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+
+<body>
+
+<h2>🎤 Multilingual Voice AI Agent</h2>
+
+<select onchange="setLang(this.value)">
+  <option value="en-IN">English</option>
+  <option value="hi-IN">Hindi</option>
+  <option value="ta-IN">Tamil</option>
+</select>
+
+<br/>
+
+<button id="startBtn">Start Speaking</button>
+<button id="stopBtn">Stop</button>
+
+<div id="output">AI response will appear here...</div>
+
+<script>
+let recognition;
+let currentLang = "en-IN";
+
+const output = document.getElementById("output");
+
+function setLang(lang) {
+  currentLang = lang;
+  if (recognition) recognition.lang = lang;
+}
+
+function speak(text) {
+  const speech = new SpeechSynthesisUtterance(text);
+  speech.lang = currentLang;
+  speech.rate = 1;
+  window.speechSynthesis.speak(speech);
+}
+
+async function sendToBackend(text) {
+  output.innerHTML = "🧑 You: " + text;
+
+  const res = await fetch("http://localhost:3000/process", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ text })
+  });
+
+  const data = await res.json();
+
+  output.innerHTML += "\n\n🤖 AI: " + data.reply;
+
+  speak(data.reply);
+}
+
+function startVoice() {
+  recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+
+  recognition.lang = currentLang;
+  recognition.continuous = true;
+  recognition.interimResults = false;
+
+  recognition.onresult = (event) => {
+    const text = event.results[event.results.length - 1][0].transcript;
+    sendToBackend(text);
+  };
+
+  recognition.onerror = (err) => {
+    console.log("Speech Error:", err);
+  };
+
+  recognition.start();
+}
+
+document.getElementById("startBtn").onclick = () => {
+  startVoice();
+};
+
+document.getElementById("stopBtn").onclick = () => {
+  if (recognition) recognition.stop();
+};
+</script>
+
+</body>
+</html>
